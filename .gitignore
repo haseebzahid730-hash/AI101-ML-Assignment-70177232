@@ -1,0 +1,41 @@
+# Datasets (keep data/README.md only)
+**/data/*
+!**/data/README.md
+
+# Large model weights & checkpoints
+*.pt
+*.pth
+*.h5
+*.hdf5
+*.pkl
+*.joblib
+*.ckpt
+*.safetensors
+*.bin
+*.onnx
+
+# Environments & Python caches
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# Do not commit helper Python scripts
+*.py
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*.zip
