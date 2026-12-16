@@ -133,13 +133,13 @@ LightGBM & Text & 1.4680 & 1.8654 & 0.6369 \\
 \end{figure}
 
 \subsection{Analysis}
-\textbf{Tasting note contribution:} Beyond price and origin (best metadata-only LightGBM $R^2 = 0.5819$, MAE $1.5803$; Ridge metadata $R^2 = 0.5438$), adding tasting notes raises Ridge $R^2$ to **0.7695** ($+0.2257$ over Ridge metadata, $+0.1876$ over LightGBM metadata) and cuts MAE to 1.1632 points. Text alone ($R^2 = 0.7027$) carries more critic signal than price and origin, and combining both wins clearly.
+\textbf{Tasting note contribution:} Beyond price and origin (best metadata-only LightGBM $R^2 = 0.5819$, MAE $1.5803$; Ridge metadata $R^2 = 0.5438$), adding tasting notes raises Ridge $R^2$ to \textbf{0.7695} ($+0.2257$ over Ridge metadata, $+0.1876$ over LightGBM metadata) and cuts MAE to 1.1632 points. Text alone ($R^2 = 0.7027$) carries more critic signal than price and origin, and combining both wins clearly.
 
 \textbf{Indicative words (Ridge coefficients):} Top praise terms pushing predicted scores up include \textit{gorgeous} (+6.676), \textit{superb} (+6.387), \textit{beautiful} (+6.345), \textit{delicious} (+5.962), and \textit{complex} (+5.567), whereas defect terms push scores down: \textit{lacks} ($-5.942$), \textit{odd} ($-5.484$), \textit{thin} ($-4.752$), \textit{strange} ($-4.716$), \textit{volatile} ($-4.672$), and \textit{sour} ($-4.668$).
 
-\textbf{Extreme-band errors & regression to the mean:} MAE is lowest in the dense 85--89 band (1.0222, $n=6{,}242$) and worst at the 95--100 tail (1.9672, $n=236$) and 80--84 tail (1.4589, $n=1{,}193$). Because MSE/L2 loss shrinks noisy conditional predictions toward the global mean (88.44), true 96--100 wines are systematically under-predicted and 80--82 wines over-predicted.
+\textbf{Extreme-band errors \& regression to the mean:} MAE is lowest in the dense 85--89 band (1.0222, $n=6{,}242$) and worst at the 95--100 tail (1.9672, $n=236$) and 80--84 tail (1.4589, $n=1{,}193$). Because MSE/L2 loss shrinks noisy conditional predictions toward the global mean (88.44), true 96--100 wines are systematically under-predicted and 80--82 wines over-predicted.
 
-\textbf{De-duplication impact:} Splitting the raw 129,971-row file without de-duplication causes **1,808 of 12,998 (13.91\%)** test descriptions to appear verbatim in training, artificially inflating Ridge test metrics from MAE 1.1632 / RMSE 1.4864 / $R^2$ 0.7695 to MAE 1.1359 / RMSE 1.4494 / $R^2$ 0.7787 via memorisation.
+\textbf{De-duplication impact:} Splitting the raw 129,971-row file without de-duplication causes \textbf{1,808 of 12,998 (13.91\%)} test descriptions to appear verbatim in training, artificially inflating Ridge test metrics from MAE 1.1632 / RMSE 1.4864 / $R^2$ 0.7695 to MAE 1.1359 / RMSE 1.4494 / $R^2$ 0.7787 via memorisation.
 
 \section{Conclusion}
 Ridge Regression over combined metadata and TF-IDF tasting notes outperforms SGD and LightGBM in high-dimensional sparse text regression ($R^2 = 0.7695$), and pre-split de-duplication eliminates 13.91\% test leakage. Future work could fine-tune a compact transformer encoder to capture negations and subtle critic phrasing.
