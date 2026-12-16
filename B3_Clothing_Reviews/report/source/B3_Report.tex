@@ -1,0 +1,168 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[a4paper,top=13mm,bottom=14mm,left=13mm,right=13mm,columnsep=5.5mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black]{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+
+\captionsetup{font=footnotesize,labelfont=bf,skip=3pt}
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\small\bfseries}{\thesubsection}{0.4em}{}
+\titlespacing*{\section}{0pt}{5pt plus 1pt minus 1pt}{2pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{4pt plus 1pt minus 1pt}{1.5pt plus 1pt}
+\setlength{\parindent}{0.9em}
+\setlength{\parskip}{0.5pt}
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+
+\begin{document}
+\twocolumn[
+\begin{@twocolumnfalse}
+\begin{center}
+{\footnotesize\textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\par\vspace{2pt}
+{\large\bfseries Task B3: Predicting Star Ratings of E-Commerce Clothing Reviews}\par\vspace{3pt}
+{\small Muhammad Haseeb Zahid \quad|\quad Roll No.\ 70177232 \quad|\quad Section A}\par\vspace{1pt}
+{\footnotesize Repository: \url{https://github.com/Haseeb-Zahid/AI101-ML-Assignment-70177232} \quad|\quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}
+\vspace{3pt}
+\end{@twocolumnfalse}
+]
+
+\section{Introduction}
+Predicting 1--5 customer star ratings from review prose and product metadata supports automated feedback triage while revealing inherent subjectivity between adjacent scores. Comparing Logistic Regression, Linear SVM, and LightGBM with and without class weighting, balanced Logistic Regression achieved the highest 5-class macro-F1 of 0.4903 (ordinal MAE 0.4530), and re-framing into 3 sentiment buckets boosted accuracy to 0.8166 and macro-F1 to 0.6499.
+
+\section{Problem Statement}
+Given a review $\mathbf{x} = (\mathbf{x}_{\text{struct}}, \mathbf{x}_{\text{text}})$ comprising merged title/body text, reviewer age, $\ln(1+\text{Positive Feedback Count})$, word count, and one-hot product categories, learn $f: \mathbf{x} \mapsto y \in \{1,2,3,4,5\}$. Because 5-star reviews dominate (55.4\%), primary success is measured by \textbf{macro-F1}, alongside accuracy, weighted-F1, and ordinal MAE. \textbf{Leakage rule:} \texttt{Recommended IND} is strictly excluded because customers fill it in simultaneously with the star rating; it is unavailable at prediction time.
+
+\section{Dataset Used}
+We used the \textbf{Women's E-Commerce Clothing Reviews} dataset (\texttt{nicapotato/womens-ecommerce-clothing-reviews} on Kaggle; Brooks [1]; CC0), containing 23,486 rows and 10 columns. Dropping 845 rows with missing \textit{Review Text} left \textbf{22,641} samples; we merged \textit{Title} and \textit{Review Text} and dropped \texttt{Recommended IND} and \texttt{Clothing ID}.
+
+\section{Dataset Statistics}
+Table~\ref{tab:b3_stats} summarises the cleaned dataset and Fig.~\ref{fig:b3_eda} visualises rating skew (12,540 five-star vs.\ 821 one-star), word counts (60.6--67.6 words), and reviewer age (mean 43.2).
+
+\begin{table}[h]
+\centering
+\caption{Task B3 dataset statistics.}
+\label{tab:b3_stats}
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (after cleaning) & 22,641 (845 empty dropped) \\
+Features (num. / cat. / text) & 3 / 3 (OHE) / 1 (15k TF-IDF) \\
+Rating counts (1 / 2 / 3 / 4 / 5) & 821 / 1,549 / 2,823 / 4,908 / 12,540 \\
+Missing text removed (\%) & 3.60\% (845 / 23,486) \\
+Train / val / test (70/15/15) & 15,848 / 3,396 / 3,397 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{../../figures/b3_eda.png}
+\caption{Skewed 1--5 rating counts, word length by rating, and reviewer age distribution.}
+\label{fig:b3_eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised 5-class ordinal classification comparing \textbf{Multinomial Logistic Regression}, \textbf{Linear SVM}, and \textbf{LightGBM}, each evaluated with \texttt{class\_weight=None} and \texttt{class\_weight='balanced'}.
+
+\subsection{Data Split Approach}
+Stratified 70/15/15 train/validation/test split (\texttt{random\_state=42}: 15,848 / 3,396 / 3,397). \texttt{ColumnTransformer} fitted median imputation + \texttt{StandardScaler}, \texttt{OneHotEncoder}, and \texttt{TfidfVectorizer(max\_features=15000, ngram\_range=(1,2), sublinear\_tf=True)} on training only; hyperparameters were tuned on validation macro-F1.
+
+\subsection{Parameter Settings}
+Table~\ref{tab:b3_params} reports validation-tuned hyperparameters.
+
+\begin{table}[h]
+\centering
+\caption{Hyperparameter search spaces and selected settings.}
+\label{tab:b3_params}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}p{2.3cm}p{3.0cm}p{2.6cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Search / config} & \textbf{Selected} \\
+\midrule
+LogReg (None/Bal) & $C \in \{0.5,1,2,5\}$, max\_iter 1500 & Bal.\ chosen on val.\ F1 \\
+LinearSVM (None/Bal) & $C \in \{0.1,0.5,1.0\}$ & Bal.\ chosen on val.\ F1 \\
+LightGBM (None/Bal) & 150 trees, lr 0.08, 31 leaves & bin 63, colsample 0.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table~\ref{tab:b3_res} compares all six 5-class models, Table~\ref{tab:b3_ab} presents the ablation and 3-class re-framing results (Neg 1--2, Neu 3, Pos 4--5), and Fig.~\ref{fig:b3_res} displays the $5\times5$ and $3\times3$ confusion matrices. Per-class recalls for balanced Logistic Regression are 0.4959 (1$\star$), 0.3405 (2$\star$), 0.4363 (3$\star$), 0.4871 (4$\star$), and 0.7810 (5$\star$).
+
+\begin{table}[h]
+\centering
+\caption{5-class test-set results (3,397 reviews). Best macro-F1 in bold.}
+\label{tab:b3_res}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Model} & \textbf{Acc.} & \textbf{Macro-F1} & \textbf{Wtd-F1} & \textbf{Ord.\ MAE} \\
+\midrule
+\textbf{LogReg (Balanced)} & 0.6338 & \textbf{0.4903} & 0.6439 & 0.4530 \\
+LinearSVM (Balanced) & 0.6544 & 0.4836 & \textbf{0.6447} & 0.4342 \\
+LightGBM (Balanced) & 0.6314 & 0.4791 & 0.6364 & 0.4433 \\
+LightGBM (None) & \textbf{0.6547} & 0.4519 & 0.6277 & 0.4439 \\
+LogReg (None) & 0.6515 & 0.4509 & 0.6337 & \textbf{0.4336} \\
+LinearSVM (None) & 0.6470 & 0.4415 & 0.6275 & 0.4501 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Ablation and 3-class re-framing (Balanced Logistic Regression).}
+\label{tab:b3_ab}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Setting} & \textbf{Acc.} & \textbf{Macro-F1} & \textbf{Wtd-F1} & \textbf{Ord.\ MAE} \\
+\midrule
+Structured only & 0.2800 & 0.2023 & 0.3207 & 1.4754 \\
+Text only & 0.6353 & 0.4928 & 0.6456 & 0.4477 \\
+Combined (5-class) & 0.6338 & 0.4903 & 0.6439 & 0.4530 \\
+\midrule
+\textbf{3-Class Re-framing} & \textbf{0.8166} & \textbf{0.6499} & \textbf{0.8300} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{../../figures/b3_results.png}
+\caption{5-class and 3-class confusion matrices for Balanced Logistic Regression.}
+\label{fig:b3_res}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{Adjacent confusion:} As shown in Fig.~\ref{fig:b3_res}, the largest errors lie between 4 and 5 stars (and 3 vs.\ 4). This reflects \textit{label ambiguity} rather than pure modelling failure: different shoppers write nearly identical praise (e.g., ``love this dress, fits great'') while awarding either 4 or 5 stars based on personal grading strictness. Class weighting boosts macro-F1 from 0.4509 to 0.4903 (+0.0394) at only a 1.77 percentage-point drop in accuracy.
+
+\textbf{Structured vs.\ text:} Structured metadata alone yields near-random 0.2023 macro-F1 (1.4754 MAE), while text alone achieves 0.4928 macro-F1 vs.\ 0.4903 combined. Reviewer age and product category add almost no signal beyond review text.
+
+\textbf{3-class utility \& error examples:} Merging into Negative (1--2, F1 0.5598), Neutral (3, F1 0.4641), and Positive (4--5, F1 0.9258) reaches 81.66\% accuracy, which is far more actionable for e-commerce quality alerts and product triage. Three test misclassifications illustrate these limits: (1) \textit{True 4 $\to$ Pred 5} (Dresses): ``I'm over 50... love this dress! The large is perfect for me'' reads enthusiastically positive despite a 4-star score; (2) \textit{True 3 $\to$ Pred 2} (Tops): ``I wanted to love this shirt... really wrinkled'' uses disappointment phrasing typical of 2-star reviews; (3) \textit{True 2 $\to$ Pred 4} (Tops): ``Too sheer... great style and beautiful light fabric, but you can see right thru it'' mixes strong positive adjectives (``great'', ``beautiful'') with one fatal flaw, fooling bag-of-words TF-IDF.
+
+\section{Conclusion}
+Class-balanced TF-IDF linear models substantially lift minority-rating recall on skewed clothing reviews, while review prose accounts for essentially all predictive signal. Re-framing to 3 sentiment tiers yields practical 81.7\% accuracy; pretrained contextual transformers could resolve mixed-sentiment negations like ``beautiful fabric, too sheer'' next.
+
+\section*{AI Use Disclosure}
+I used Gemini (Antigravity coding assistant) for \texttt{ColumnTransformer} pipeline scaffolding, plotting formatting, and LaTeX editing. All runs, class-weight comparisons, ablations, and error inspections were executed and verified by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}
+\footnotesize
+\bibitem{brooks2018} N.~Brooks, ``Women's E-Commerce Clothing Reviews,'' Kaggle, 2018.
+\bibitem{sklearn2011} F.~Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \textit{JMLR}, vol.~12, pp.~2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
