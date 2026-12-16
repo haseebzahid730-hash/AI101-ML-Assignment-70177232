@@ -153,7 +153,7 @@ SIRA & 0.8722 & 0.8810 & 0.8766 & 395 \\
 
 \textbf{Effect of class weighting:} Counter-intuitively, \texttt{class\_weight='balanced'} lowered \emph{both} macro-F1 and accuracy on test (SVM: macro-F1 $0.9368 \to 0.9337$, accuracy $0.9265 \to 0.9216$; LogReg: macro-F1 $0.9311 \to 0.9276$, accuracy $0.9192 \to 0.9128$). Because the smallest class (\textit{BOMBAY}) is already linearly separable (1.0000 F1), re-weighting up-weights overlapping medium classes like \textit{BARBUNYA} and \textit{CALI}, increasing boundary false positives without helping \textit{BOMBAY}.
 
-\textbf{PCA dimensionality:} At $k=2$ (81.89\% variance), macro-F1 is 0.8732 (93.2\% of best); at $k=4$ (95.09\% variance), macro-F1 reaches 0.8985 (95.9\% of best). By **$k=8$** components (99.93\% variance), SVM achieves **0.9368** macro-F1 (**100.0\%** of full 16-feature performance), exceeding the 98\% threshold ($0.9181$).
+\textbf{PCA dimensionality:} At $k=2$ (81.89\% variance), macro-F1 is 0.8732 (93.2\% of best); at $k=4$ (95.09\% variance), macro-F1 reaches 0.8985 (95.9\% of best). By \textbf{$k=8$} components (99.93\% variance), SVM achieves \textbf{0.9368} macro-F1 (\textbf{100.0\%} of full 16-feature performance), exceeding the 98\% threshold ($0.9181$).
 
 \section{Conclusion}
 RBF-kernel SVM classifies seven dry bean varieties at 0.9368 macro-F1, and 8 PCA components suffice to retain 100\% of full performance due to severe collinearity across the 16 geometric measurements. Future work could incorporate texture or colour histograms to resolve \textit{SIRA}--\textit{DERMASON} boundary overlap.
