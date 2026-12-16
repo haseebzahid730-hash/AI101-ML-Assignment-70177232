@@ -1,0 +1,149 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[a4paper,top=13mm,bottom=14mm,left=13mm,right=13mm,columnsep=5.5mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black]{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+
+\captionsetup{font=footnotesize,labelfont=bf,skip=3pt}
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\small\bfseries}{\thesubsection}{0.4em}{}
+\titlespacing*{\section}{0pt}{5pt plus 1pt minus 1pt}{2pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{4pt plus 1pt minus 1pt}{1.5pt plus 1pt}
+\setlength{\parindent}{0.9em}
+\setlength{\parskip}{0.5pt}
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+
+\begin{document}
+\twocolumn[
+\begin{@twocolumnfalse}
+\begin{center}
+{\footnotesize\textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\par\vspace{2pt}
+{\large\bfseries Task A1: Breast Cancer Diagnosis from Cell-Nucleus Measurements}\par\vspace{3pt}
+{\small Muhammad Haseeb Zahid \quad|\quad Roll No.\ 70177232 \quad|\quad Section A}\par\vspace{1pt}
+{\footnotesize Repository: \url{https://github.com/Haseeb-Zahid/AI101-ML-Assignment-70177232} \quad|\quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}
+\vspace{3pt}
+\end{@twocolumnfalse}
+]
+
+\section{Introduction}
+Reliable automated screening of fine-needle aspirate (FNA) breast biopsies helps clinicians prioritise suspicious lesions while avoiding delayed cancer diagnoses that carry severe clinical consequences. We trained and tuned four supervised classifiers on digitised cell-nucleus descriptors and evaluated malignant-class threshold tuning; balanced Logistic Regression and RBF-kernel SVM both achieved 99.12\% accuracy, 0.9762 malignant recall, 0.9880 F1, and 0.9977 ROC-AUC (Logistic Regression) on the held-out test set.
+
+\section{Problem Statement}
+Given $\mathbf{x} \in \mathbb{R}^{30}$ encoding summary statistics of ten cell-nucleus properties from a digitised FNA image, learn a supervised binary classifier $f: \mathbf{x} \mapsto y \in \{0, 1\}$ where $y = 1$ denotes \textbf{malignant} and $y = 0$ denotes \textbf{benign}. Success is governed by malignant \textbf{Recall}, \textbf{F1-score}, and \textbf{ROC-AUC} rather than raw accuracy alone because false negatives (missed cancers) incur far higher clinical cost than false positives.
+
+\section{Dataset Used}
+We used the \textbf{Breast Cancer Wisconsin (Diagnostic)} dataset (UCI ML Repository ID 17; loaded via \texttt{sklearn.datasets.load\_breast\_cancer}), collected by Street et al.\ [1] from digitised FNA images (CC BY 4.0). Each of the 569 samples has 30 real-valued inputs (mean, standard error, and worst values of radius, texture, perimeter, area, smoothness, compactness, concavity, concave points, symmetry, and fractal dimension). No missing values or duplicate rows were present (0 rows removed); scikit-learn's original labels were remapped so $1 = \text{malignant}$ (212 cases) and $0 = \text{benign}$ (357 cases).
+
+\section{Dataset Statistics}
+Table~\ref{tab:a1_stats} summarises the cleaned dataset and splits, while Fig.~\ref{fig:a1_eda} illustrates the 37.3\%/62.7\% class balance and strong collinearity among geometric size features (21 feature pairs exceed $|r|>0.90$, led by \textit{mean radius}--\textit{mean perimeter} at $r=0.9979$ and \textit{worst radius}--\textit{worst perimeter} at $r=0.9937$).
+
+\begin{table}[h]
+\centering
+\caption{Task A1 dataset statistics.}
+\label{tab:a1_stats}
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (after cleaning) & 569 (0 removed) \\
+Features (numeric / cat. / text) & 30 / 0 / 0 \\
+Target classes & Malignant (1): 212, Benign (0): 357 \\
+Class balance (Mal / Ben) & 37.3\% / 62.7\% \\
+Missing values (\%) & 0.0\% \\
+Train / test split (80/20) & 455 (170 Mal) / 114 (42 Mal) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{../../figures/a1_eda.png}
+\caption{Class distribution and correlation heatmap of the 10 mean cell-nucleus features.}
+\label{fig:a1_eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+This is a supervised binary classification task comparing four models: \textbf{Logistic Regression} (linear baseline), \textbf{SVM (RBF)} (non-linear kernel margin classifier), \textbf{Random Forest}, and \textbf{Gradient Boosting}. Every model was wrapped in a scikit-learn \texttt{Pipeline} with \texttt{StandardScaler} fitted solely on training folds.
+
+\subsection{Data Split Approach}
+We applied a stratified 80/20 train/test split (\texttt{random\_state=42}), yielding 455 training and 114 test samples. Hyperparameters were tuned via 5-fold \texttt{StratifiedKFold} cross-validation (\texttt{GridSearchCV}, scoring=\texttt{f1}) on the training set only; the test set was evaluated once.
+
+\subsection{Parameter Settings}
+Table~\ref{tab:a1_params} lists the hyperparameter search spaces and CV-selected configurations.
+
+\begin{table}[h]
+\centering
+\caption{Hyperparameter search spaces and selected values.}
+\label{tab:a1_params}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}p{2.0cm}p{3.3cm}p{2.6cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Selected} \\
+\midrule
+Logistic Reg. & $C \in \{0.01,0.1,1,10,100\}$, wt $\in \{\text{None, bal}\}$ & $C=0.1$, balanced \\
+SVM (RBF) & $C \in \{0.1,1,10,50\}$, $\gamma \in \{\text{scale},0.01,10^{-3}\}$, wt & $C=10$, $\gamma=0.01$, bal. \\
+Random Forest & trees $\in \{100,200\}$, depth $\in \{\text{None},5,10\}$, leaf $\in \{1,2,4\}$ & 100 trees, depth 5, leaf 1 \\
+Grad.\ Boosting & trees $\in \{100,200\}$, lr $\in \{0.05,0.1\}$, depth $\in \{2,3\}$ & 200 trees, lr 0.1, depth 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table~\ref{tab:a1_res} reports 5-fold CV F1 and held-out test metrics across all four models; Fig.~\ref{fig:a1_res} shows test ROC curves and Logistic Regression's confusion matrix.
+
+\begin{table}[h]
+\centering
+\caption{Test-set results (malignant = positive). Best in bold.}
+\label{tab:a1_res}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Model} & \textbf{CV F1 (mean$\pm$sd)} & \textbf{Acc.} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} & \textbf{AUC} \\
+\midrule
+\textbf{LogReg} & $0.9671\pm0.0112$ & \textbf{0.9912} & \textbf{1.0000} & \textbf{0.9762} & \textbf{0.9880} & \textbf{0.9977} \\
+SVM (RBF) & $\mathbf{0.9730\pm0.0116}$ & \textbf{0.9912} & \textbf{1.0000} & \textbf{0.9762} & \textbf{0.9880} & 0.9970 \\
+Random Forest & $0.9553\pm0.0284$ & 0.9737 & \textbf{1.0000} & 0.9286 & 0.9630 & 0.9950 \\
+Grad.\ Boost. & $0.9645\pm0.0118$ & 0.9649 & \textbf{1.0000} & 0.9048 & 0.9500 & 0.9934 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{../../figures/a1_results.png}
+\caption{Test-set ROC curves across all models and Logistic Regression confusion matrix ($t=0.50$).}
+\label{fig:a1_res}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{Best model \& why accuracy misleads:} Balanced Logistic Regression and SVM (RBF) tie at 99.12\% accuracy and 0.9880 F1 (Logistic Regression edges ROC-AUC at 0.9977 vs.\ 0.9970). Accuracy alone is misleading under the 62.7\% benign majority and asymmetric risk: a trivial all-benign classifier scores 62.7\% accuracy with 0\% cancer detection, and even Random Forest's 97.37\% accuracy hides 3 missed malignancies (0.9286 recall).
+
+\textbf{Threshold study:} At default $t=0.50$, Logistic Regression produces 1 false negative (FN) and 0 false positives (FP), already exceeding 0.95 recall (0.9762). Lowering $t$ from 0.50 to 0.215 eliminates the final FN ($\text{FN}: 1 \to 0$, recall $= 1.0000$) at the cost of 7 false alarms ($\text{FP}: 0 \to 7$), dropping precision from 1.0000 to 0.8571 (cost $= 0.1429$). For Random Forest (default recall 0.9286), lowering $t$ from 0.50 to 0.26 raises recall to 0.9524 while precision drops from 1.0000 to 0.9302.
+
+\textbf{Feature importance \& collinearity:} Top Logistic Regression $|\text{coef}|$ features are \textit{worst texture} (0.6279), \textit{worst radius} (0.5066), and \textit{radius error} (0.4795); Random Forest ranks \textit{worst area} (0.1529) and \textit{worst concave points} (0.1345) highest. Dropping 7 features with $|r|>0.95$ on training (leaving 23/30) slightly lowers test F1 across models (LogReg $0.9880 \to 0.9639$, SVM $0.9880 \to 0.9756$, RF $0.9630 \to 0.9250$) because worst-scale geometric terms still carry useful complementary margin signal. The single misclassified test sample at $t=0.50$ (index 73, $P(\text{mal})=0.2160$) is a borderline tumour with moderate \textit{worst radius} (16.57) and \textit{worst concave points} (0.1383).
+
+\section{Conclusion}
+Standardised linear and RBF-kernel classifiers nearly perfectly separate malignant and benign FNA biopsies, and threshold tuning provides a direct lever to trade modest false-positive rate for zero missed malignancies. Future work should evaluate probability calibration and external multi-hospital FNA cohorts.
+
+\section*{AI Use Disclosure}
+I used Gemini (Antigravity coding assistant) for scikit-learn pipeline scaffolding, plotting formatting, and drafting/polishing the LaTeX report. The notebook cells and report sections were generated or assisted by AI and verified by me by executing the full notebook end-to-end and checking every metric against scikit-learn documentation. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}
+\footnotesize
+\bibitem{street1993} W.~Street, W.~Wolberg, and O.~Mangasarian, ``Nuclear feature extraction for breast tumor diagnosis,'' \textit{IS\&T/SPIE Int.\ Symp.\ Electronic Imaging}, 1993.
+\bibitem{sklearn2011} F.~Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \textit{JMLR}, vol.~12, pp.~2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
