@@ -8,7 +8,7 @@
 | **Student Name** | Muhammad Haseeb Zahid |
 | **Roll No. / SAP ID** | 70177232 |
 | **Section** | A |
-| **GitHub Repository** | `https://github.com/Haseeb-Zahid/AI101-ML-Assignment-70177232` |
+| **GitHub Repository** | `https://github.com/haseebzahid730-hash/AI101-ML-Assignment-70177232` |
 | **Random Seed** | `42` (all notebooks) |
 
 ---
